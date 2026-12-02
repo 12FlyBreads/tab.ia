@@ -27,6 +27,7 @@ def search_youtube(query: str) -> list[dict]:
     """Return a small set of selectable YouTube search results without downloading."""
     if not query.strip() or len(query) > 200:
         raise ValueError("Digite pelo menos um termo de busca válido.")
+    LOG.info("Pesquisando no YouTube: consulta com %d caracteres", len(query.strip()))
     options = {"quiet": True, "no_warnings": True, "extract_flat": True, "skip_download": True}
     with yt_dlp.YoutubeDL(options) as downloader:
         result = downloader.extract_info(f"ytsearch5:{query.strip()}", download=False)
@@ -54,6 +55,7 @@ def download_youtube_source(source: str, destination: Path) -> Path:
         target = source
     else:
         target = f"ytsearch1:{source}"
+    LOG.info("Iniciando obtenção de áudio do YouTube (modo=%s)", "link" if target == source else "busca")
     options = {
         "format": "bestaudio/best", "outtmpl": str(destination.with_suffix(".%(ext)s")),
         "noplaylist": True, "quiet": True, "no_warnings": True,
@@ -66,6 +68,7 @@ def download_youtube_source(source: str, destination: Path) -> Path:
     downloaded = destination.with_suffix(".mp3")
     if not downloaded.is_file() or downloaded.stat().st_size == 0:
         raise ValueError("Não foi possível baixar o áudio deste vídeo.")
+    LOG.info("Áudio do YouTube obtido: %s bytes", downloaded.stat().st_size)
     return downloaded
 
 
@@ -138,6 +141,8 @@ def process_youtube_job(job_id: str, source: str, start_seconds: float,
             if job_id not in jobs:
                 return
             jobs[job_id].update(status="processing", updated_at=time())
+        LOG.info("Job %s: iniciando download do YouTube; intervalo=%.2f-%s s",
+                 job_id, start_seconds, end_seconds if end_seconds is not None else "fim")
         options = {
             "format": "bestaudio/best",
             "outtmpl": str(destination.with_suffix(".%(ext)s")),
@@ -169,6 +174,7 @@ def process_youtube_job(job_id: str, source: str, start_seconds: float,
 
 
 def _fail(job_id: str, error: str) -> None:
+    LOG.error("Job %s falhou: %s", job_id, error)
     with jobs_lock:
         if job_id in jobs:
             jobs[job_id].update(status="failed", error=error, updated_at=time())

@@ -29,17 +29,24 @@ def process_job(job_id: str, source_path: str, start_seconds: float = 0.0,
             cleanup_upload(source)
             return
         jobs[job_id].update(status="processing", updated_at=time())
+    LOG.info("Job %s iniciado: origem=%s, intervalo=%.2f-%s s", job_id, source.name,
+             start_seconds, end_seconds if end_seconds is not None else "fim")
 
     try:
         if not source.is_file():
             raise FileNotFoundError("Arquivo temporário não encontrado pela API.")
         with tempfile.TemporaryDirectory(prefix=f"{job_id}-", dir=SEPARATION_DIR) as temp:
             work_dir = Path(temp)
+            LOG.info("Job %s: preparando áudio e aplicando recorte", job_id)
             selected_source = prepare_source(source, work_dir, start_seconds, end_seconds)
+            LOG.info("Job %s: iniciando separação Demucs (htdemucs_6s/guitar)", job_id)
             guitar = separate_guitar(selected_source, work_dir)
             LOG.info("Job %s: iniciando inferência distribuída na stem %s", job_id, guitar)
             notes, duration = transcribe_distributed(guitar, danmon_settings, inference_settings)
+            LOG.info("Job %s: estimando andamento e montando tablatura (duração=%.2fs, notas=%d)",
+                     job_id, duration, len(notes))
             bpm = estimate_bpm(str(guitar))
+            LOG.info("Job %s: andamento estimado %.1f BPM", job_id, bpm)
             alpha_tex = make_alphatex(notes, str(guitar), bpm)
             guitar_artifact = TEMP_ROOT / f"{job_id}_guitar.wav"
             tex_artifact = TEMP_ROOT / f"{job_id}.tex"
@@ -51,6 +58,8 @@ def process_job(job_id: str, source_path: str, start_seconds: float = 0.0,
                     jobs[job_id].update(status="completed", tab=alpha_tex, alpha_tex=alpha_tex,
                                         guitar_path=str(guitar_artifact), tex_path=str(tex_artifact),
                                         instrumental_path=str(preview), updated_at=time())
+                    LOG.info("Job %s concluído: notas=%d, BPM=%.1f, tablatura=%d caracteres",
+                             job_id, len(notes), bpm, len(alpha_tex))
                 else:
                     remove_preview(preview)
                     preview = None
@@ -66,6 +75,7 @@ def process_job(job_id: str, source_path: str, start_seconds: float = 0.0,
         result = {"status": "failed", "error": str(exc)[-2000:]}
     finally:
         cleanup_upload(source)
+        LOG.info("Job %s: upload temporário removido", job_id)
 
     if result is not None:
         with jobs_lock:

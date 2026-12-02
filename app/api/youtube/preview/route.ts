@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { logServerError } from '../../../utils/serverLogger';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
     if (!upstream.ok) return NextResponse.json({ error: result.detail || 'Não foi possível preparar a prévia.' }, { status: upstream.status });
     return NextResponse.json({ ...result, audio_url: `/api/youtube/preview/${result.id}` });
   } catch (error) {
-    console.error('Falha ao preparar prévia do YouTube:', error);
+    logServerError('Falha ao preparar prévia do YouTube', error);
     return NextResponse.json({ error: 'Não foi possível conectar ao serviço Python.' }, { status: 503 });
   }
 }

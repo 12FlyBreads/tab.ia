@@ -51,6 +51,10 @@ No Windows, você pode instalar o FFmpeg pelo WinGet: `winget install --id Gyan.
 
 4. Abra http://localhost:3000 e envie um MP3/WAV de até 50 MB. Mantenha Next.js e FastAPI ativos enquanto o job é processado.
 
+### Logs da aplicação
+
+O worker grava as requisições HTTP, validações, criação e descarte de jobs, etapas de processamento, duração, erros e encerramento em `log/application.txt`. As rotas Next.js também registram falhas ao se comunicar com a API Python. O arquivo é limpo quando a API Python inicia uma nova sessão e pode ser aberto depois que a aplicação fecha para consultar a execução recém-terminada. A pasta `log/` fica no `.gitignore`; somente o `.gitkeep` que preserva a pasta vazia é versionado.
+
 Antes de gerar a tablatura, o player permite ouvir o upload completo. Arraste os dois marcadores da linha de seleção para delimitar um trecho e use “Ouvir trecho selecionado” para conferi-lo; ao enviar, somente esse intervalo será recortado e passado ao Demucs.
 
 Depois de iniciar a interface, o botão de menu abre as configurações de extração de notas do DanmoN/Guitab. Os ajustes são salvos no navegador e aplicados ao próximo processamento; “Restaurar padrões” recupera os valores de decodificação do checkpoint E25.
