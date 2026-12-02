@@ -9,7 +9,7 @@ Browser -> Next.js POST /api/jobs -> FastAPI POST /jobs
 Browser -> Next.js GET /api/jobs/:id <- FastAPI GET /jobs/:id
                                           |
                                   BackgroundTasks
-                                  Demucs -> danmor/guitab -> AlphaTex
+                                  Demucs -> trechos Guitab em paralelo -> AlphaTex
                                           |
                                   jobs (dicionário RAM)
 ```
@@ -39,16 +39,15 @@ No Windows, você pode instalar o FFmpeg pelo WinGet: `winget install --id Gyan.
 3. Abra um segundo terminal também na raiz do projeto. No PowerShell, execute:
 
    ```powershell
-   Set-Location .\worker
    py -3.11 -m venv .venv-guitab
    .\.venv-guitab\Scripts\Activate.ps1
    python --version
    python -m pip install --upgrade pip
    python -m pip install -r requirements.txt
-   python -m uvicorn api:app --host 127.0.0.1 --port 8000 --reload
+   python -m uvicorn api:app --app-dir worker --host 127.0.0.1 --port 8000 --reload
    ```
 
-   Confirme que `python --version` mostra `Python 3.11` ou superior. Esses comandos criam o ambiente em `worker/.venv-guitab`; execute `Set-Location .\worker` apenas uma vez, partindo da raiz do projeto. No macOS/Linux, use `python3.11 -m venv .venv-guitab` e `source .venv-guitab/bin/activate` no lugar dos comandos de criação e ativação do PowerShell.
+   Confirme que `python --version` mostra `Python 3.11` ou superior. Esses comandos criam o ambiente `.venv-guitab` na raiz do projeto. No macOS/Linux, use `python3.11 -m venv .venv-guitab` e `source .venv-guitab/bin/activate` no lugar dos comandos de criação e ativação do PowerShell.
 
 4. Abra http://localhost:3000 e envie um MP3/WAV de até 50 MB. Mantenha Next.js e FastAPI ativos enquanto o job é processado.
 
@@ -71,7 +70,7 @@ worker/pipeline/orchestrator.py coordenação das etapas e atualização dos job
 worker/pipeline/steps/         recorte, separação Demucs, transcrição corda/casa e geração AlphaTex
 app/hooks/                   estado de jobs, polling e prévia local de áudio
 app/components/              upload, player instrumental e visualizador de tablatura
-worker/requirements.txt      dependências Python
+requirements.txt             dependências Python do worker
 ```
 
 ## Entrada pelo YouTube

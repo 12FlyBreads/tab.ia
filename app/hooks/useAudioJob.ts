@@ -43,7 +43,18 @@ export function useAudioJob() {
       const body = new FormData();
       if (file) body.append('file', file);
       if (youtubePreviewId) body.append('youtube_preview_id', youtubePreviewId);
-      body.append('danmon_settings', JSON.stringify(danmonSettings));
+      const { inference_workers } = danmonSettings;
+      body.append('danmon_settings', JSON.stringify({
+        onset: danmonSettings.onset,
+        frame: danmonSettings.frame,
+        min_frames: danmonSettings.min_frames,
+        legato: danmonSettings.legato,
+        orphan: danmonSettings.orphan,
+        fret_frames: danmonSettings.fret_frames,
+        dedup: danmonSettings.dedup,
+        reattack: danmonSettings.reattack,
+      }));
+      body.append('inference_settings', JSON.stringify({ inference_workers }));
       const wholeTrackSelected = duration > 0 && trimStart <= 0.05 && trimEnd >= duration - 0.05;
       if (duration > 0 && !wholeTrackSelected) {
         body.append('start_seconds', trimStart.toFixed(2));

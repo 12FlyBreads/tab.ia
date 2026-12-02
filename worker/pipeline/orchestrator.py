@@ -11,14 +11,17 @@ from core.config import SEPARATION_DIR, TEMP_ROOT
 from core.state import jobs, jobs_lock
 from pipeline.steps.separator import create_preview, prepare_source, remove_preview, separate_guitar
 from pipeline.steps.tab_builder import estimate_bpm, make_alphatex
-from pipeline.steps.transcriber import DanmonSettings, transcribe
+from pipeline.distributed import transcribe_distributed
+from pipeline.distributed.settings import InferenceSettings
+from pipeline.steps.transcriber import DanmonSettings
 from utils.file_manager import cleanup_upload
 
 LOG = logging.getLogger("tab-ia-api")
 
 
 def process_job(job_id: str, source_path: str, start_seconds: float = 0.0,
-                end_seconds: float | None = None, danmon_settings: DanmonSettings | None = None) -> None:
+                end_seconds: float | None = None, danmon_settings: DanmonSettings | None = None,
+                inference_settings: InferenceSettings | None = None) -> None:
     source = Path(source_path)
     preview: Path | None = None
     with jobs_lock:
@@ -34,8 +37,8 @@ def process_job(job_id: str, source_path: str, start_seconds: float = 0.0,
             work_dir = Path(temp)
             selected_source = prepare_source(source, work_dir, start_seconds, end_seconds)
             guitar = separate_guitar(selected_source, work_dir)
-            LOG.info("Job %s: enviando a stem %s para danmor/guitab", job_id, guitar)
-            notes, duration = transcribe(guitar, danmon_settings)
+            LOG.info("Job %s: iniciando inferência distribuída na stem %s", job_id, guitar)
+            notes, duration = transcribe_distributed(guitar, danmon_settings, inference_settings)
             bpm = estimate_bpm(str(guitar))
             alpha_tex = make_alphatex(notes, str(guitar), bpm)
             guitar_artifact = TEMP_ROOT / f"{job_id}_guitar.wav"
