@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { logServerError } from '../../../../utils/serverLogger';
 
 export const runtime = 'nodejs';
 
@@ -22,7 +23,7 @@ export async function GET(request: Request, context: { params: { id: string } })
       },
     });
   } catch (error) {
-    console.error('Falha ao obter instrumental na API Python:', error);
+    logServerError('Falha ao obter instrumental na API Python', error);
     return NextResponse.json({ error: 'Não foi possível acessar o áudio instrumental.' }, { status: 503 });
   }
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { logServerError } from '../../../utils/serverLogger';
 
 export const runtime = 'nodejs';
 
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
     if (!upstream.ok) return NextResponse.json({ error: result.detail || 'Falha ao pesquisar no YouTube.' }, { status: upstream.status });
     return NextResponse.json(result);
   } catch (error) {
-    console.error('Falha ao pesquisar no YouTube:', error);
+    logServerError('Falha ao pesquisar no YouTube', error);
     return NextResponse.json({ error: 'Não foi possível conectar ao serviço Python.' }, { status: 503 });
   }
 }

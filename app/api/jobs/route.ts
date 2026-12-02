@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { logServerError } from '../../utils/serverLogger';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
     if (!upstream.ok && result.detail) return NextResponse.json({ error: result.detail }, { status: upstream.status });
     return NextResponse.json(result, { status: upstream.status });
   } catch (error) {
-    console.error('Falha ao encaminhar job para o serviço Python:', error);
+    logServerError('Falha ao encaminhar job para o serviço Python', error);
     return NextResponse.json({ error: 'Não foi possível conectar ao serviço Python. Verifique se a API está ativa.' }, { status: 503 });
   }
 }

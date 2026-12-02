@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { logServerError } from '../../../../utils/serverLogger';
 
 export const runtime = 'nodejs';
 
@@ -19,7 +20,7 @@ export async function GET(request: Request, { params }: Context) {
     }
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch (error) {
-    console.error('Falha ao servir prévia do YouTube:', error);
+    logServerError('Falha ao servir prévia do YouTube', error);
     return NextResponse.json({ error: 'Não foi possível carregar a prévia do YouTube.' }, { status: 503 });
   }
 }
@@ -30,7 +31,7 @@ export async function DELETE(_request: Request, { params }: Context) {
     const upstream = await fetch(`${baseUrl}/youtube/previews/${encodeURIComponent(params.id)}`, { method: 'DELETE', cache: 'no-store' });
     return new Response(null, { status: upstream.status });
   } catch (error) {
-    console.error('Falha ao descartar prévia do YouTube:', error);
+    logServerError('Falha ao descartar prévia do YouTube', error);
     return new Response(null, { status: 503 });
   }
 }

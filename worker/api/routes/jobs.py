@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import uuid
 import shutil
+import logging
 from pathlib import Path
 from time import time
 
@@ -22,6 +23,7 @@ from utils.youtube import (
 )
 
 router = APIRouter()
+LOG = logging.getLogger("tab-ia-api")
 
 
 @router.post("/youtube/previews")
@@ -29,9 +31,12 @@ def create_youtube_audio_preview(youtube_source: str = Form(...)):
     if not youtube_source.strip() or len(youtube_source) > 500:
         raise HTTPException(status_code=400, detail="Informe um link válido do YouTube.")
     try:
+        LOG.info("Preparando prévia do YouTube; fonte informada (%d caracteres)", len(youtube_source))
         preview_id = create_youtube_preview(youtube_source.strip())
+        LOG.info("Prévia do YouTube pronta: id=%s", preview_id)
         return {"id": preview_id, "audio_url": f"/youtube/previews/{preview_id}"}
     except Exception as exc:
+        LOG.exception("Falha ao preparar prévia do YouTube")
         raise HTTPException(status_code=400, detail=str(exc)[-1000:]) from exc
 
 
@@ -52,7 +57,9 @@ def delete_youtube_audio_preview(preview_id: str):
 @router.get("/youtube/search")
 def youtube_search(q: str):
     try:
-        return {"results": search_youtube(q)}
+        results = search_youtube(q)
+        LOG.info("Busca no YouTube concluída: %d resultado(s)", len(results))
+        return {"results": results}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
@@ -83,12 +90,17 @@ async def create_job(background_tasks: BackgroundTasks, file: UploadFile | None 
         payload = await file.read(MAX_UPLOAD_BYTES + 1)
         if not payload or len(payload) > MAX_UPLOAD_BYTES:
             raise HTTPException(status_code=400, detail="O arquivo deve ter entre 1 byte e 50 MB.")
+        LOG.info("Upload recebido: nome=%s, bytes=%d", Path(file.filename or "arquivo").name, len(payload))
     if start_seconds < 0 or (end_seconds is not None and end_seconds <= start_seconds):
         raise HTTPException(status_code=400, detail="O intervalo selecionado para o áudio é inválido.")
 
     if youtube_source and len(youtube_source.strip()) > 500:
         raise HTTPException(status_code=400, detail="Informe um link ou termo de busca válido.")
     job_id = str(uuid.uuid4())
+    LOG.info("Criando job %s: origem=%s, intervalo=%.2f-%s s, ajustes Guitab=%s, inferência=%s",
+             job_id, "upload" if file else "YouTube" if youtube_source else "prévia YouTube",
+             start_seconds, end_seconds if end_seconds is not None else "fim", settings,
+             parallel_settings)
     youtube_preview_path = get_youtube_preview(youtube_preview_id) if youtube_preview_id else None
     if youtube_preview_id and not youtube_preview_path:
         raise HTTPException(status_code=404, detail="A prévia do YouTube expirou. Selecione o vídeo novamente.")
@@ -116,6 +128,7 @@ async def create_job(background_tasks: BackgroundTasks, file: UploadFile | None 
     else:
         background_tasks.add_task(process_job, job_id, str(source), start_seconds, end_seconds, settings,
                                   parallel_settings)
+    LOG.info("Job %s enfileirado para processamento", job_id)
     return {"id": job_id, "status": "queued"}
 
 
@@ -155,4 +168,7 @@ def discard_job(job_id: str):
         cleanup_job_artifacts(job)
         if job.get("status") == "queued":
             cleanup_upload(job.get("source_path"))
+        LOG.info("Job %s descartado; artefatos temporários removidos", job_id)
+    else:
+        LOG.info("Pedido de descarte recebido para job inexistente: %s", job_id)
     return Response(status_code=204)

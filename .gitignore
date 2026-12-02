@@ -39,6 +39,8 @@ worker/.venv/
 
 # Logs and local databases
 *.log
+/log/*
+!/log/.gitkeep
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
