@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse, Response
 from core.config import MAX_UPLOAD_BYTES
 from core.state import jobs, jobs_lock, remove_expired_jobs
 from pipeline.orchestrator import process_job
+from pipeline.distributed.settings import parse_inference_settings
 from pipeline.steps.separator import audio_response, remove_preview
 from pipeline.steps.transcriber import parse_danmon_settings
 from utils.file_manager import cleanup_job_artifacts, cleanup_upload, upload_path
@@ -63,12 +64,14 @@ async def create_job(background_tasks: BackgroundTasks, file: UploadFile | None 
                      youtube_source: str | None = Form(None),
                      youtube_preview_id: str | None = Form(None),
                      start_seconds: float = Form(0.0), end_seconds: float | None = Form(None),
-                     danmon_settings: str | None = Form(None)):
+                     danmon_settings: str | None = Form(None),
+                     inference_settings: str | None = Form(None)):
     remove_expired_jobs()
     if sum(bool(value) for value in (file, youtube_source, youtube_preview_id)) != 1:
         raise HTTPException(status_code=400, detail="Envie um arquivo, link ou prévia selecionada do YouTube.")
     try:
         settings = parse_danmon_settings(danmon_settings)
+        parallel_settings = parse_inference_settings(inference_settings)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     payload = None
@@ -109,9 +112,10 @@ async def create_job(background_tasks: BackgroundTasks, file: UploadFile | None 
                         "created_at": time(), "updated_at": time()}
     if youtube_source:
         background_tasks.add_task(process_youtube_job, job_id, youtube_source.strip(), start_seconds, end_seconds,
-                                  settings)
+                                  settings, parallel_settings)
     else:
-        background_tasks.add_task(process_job, job_id, str(source), start_seconds, end_seconds, settings)
+        background_tasks.add_task(process_job, job_id, str(source), start_seconds, end_seconds, settings,
+                                  parallel_settings)
     return {"id": job_id, "status": "queued"}
 
 

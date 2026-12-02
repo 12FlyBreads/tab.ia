@@ -29,7 +29,11 @@ export default function Home() {
       const stored = window.localStorage.getItem('tab-ia-danmon-settings');
       if (stored) {
         const parsed: unknown = JSON.parse(stored);
-        if (isDanmonSettings(parsed)) setSettings(parsed);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          const migrated = { ...DEFAULT_DANMON_SETTINGS, ...parsed };
+          if (isDanmonSettings(migrated)) setSettings(migrated);
+          else console.warn('As configurações salvas da IA são inválidas; usando os padrões.');
+        }
         else console.warn('As configurações salvas do DanmoN são inválidas; usando os padrões.');
       }
     } catch (error) {

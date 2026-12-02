@@ -20,6 +20,8 @@ export async function POST(request: Request) {
     if (typeof endSeconds === 'string') body.append('end_seconds', endSeconds);
     const danmonSettings = data.get('danmon_settings');
     if (typeof danmonSettings === 'string') body.append('danmon_settings', danmonSettings);
+    const inferenceSettings = data.get('inference_settings');
+    if (typeof inferenceSettings === 'string') body.append('inference_settings', inferenceSettings);
     const baseUrl = process.env.PYTHON_API_URL || 'http://127.0.0.1:8000';
     const upstream = await fetch(`${baseUrl}/jobs`, { method: 'POST', body, cache: 'no-store' });
     const result = await upstream.json();

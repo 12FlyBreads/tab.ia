@@ -7,6 +7,7 @@ export type DanmonSettings = {
   fret_frames: number;
   dedup: number;
   reattack: number;
+  inference_workers: number;
 };
 
 export const DEFAULT_DANMON_SETTINGS: DanmonSettings = {
@@ -18,6 +19,7 @@ export const DEFAULT_DANMON_SETTINGS: DanmonSettings = {
   fret_frames: 3,
   dedup: 4,
   reattack: 0.75,
+  inference_workers: 2,
 };
 
 export function isDanmonSettings(value: unknown): value is DanmonSettings {
@@ -30,5 +32,6 @@ export function isDanmonSettings(value: unknown): value is DanmonSettings {
     && typeof settings.orphan === 'boolean'
     && Number.isInteger(settings.fret_frames) && Number(settings.fret_frames) >= 1 && Number(settings.fret_frames) <= 30
     && Number.isInteger(settings.dedup) && Number(settings.dedup) >= 0 && Number(settings.dedup) <= 30
-    && typeof settings.reattack === 'number' && Number.isFinite(settings.reattack) && settings.reattack >= 0 && settings.reattack <= 1;
+    && typeof settings.reattack === 'number' && Number.isFinite(settings.reattack) && settings.reattack >= 0 && settings.reattack <= 1
+    && Number.isInteger(settings.inference_workers) && Number(settings.inference_workers) >= 1 && Number(settings.inference_workers) <= 8;
 }

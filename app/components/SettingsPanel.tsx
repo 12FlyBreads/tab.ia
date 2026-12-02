@@ -56,6 +56,14 @@ export function SettingsPanel({ open, settings, onClose, onChange, onReset }: Pr
           <input className={inputClass} type="range" min="0" max="1" step="0.05" value={settings.reattack} onChange={event => set('reattack', Number(event.target.value))} />
           <span className="mt-1 block text-xs font-normal text-slate-400">Evita separar uma nota sustentada em vários ataques.</span>
         </label>
+        <div className="border-t border-slate-700 pt-5">
+          <h3 className="text-sm font-semibold text-cyan-200">Inferência distribuída</h3>
+          <p className="mt-1 text-xs leading-5 text-slate-400">Divide o áudio em partes iguais e as processa em paralelo. Há uma pequena sobreposição fixa entre partes para preservar contexto; mais processos podem usar mais memória.</p>
+        </div>
+        <label className={labelClass}>Processos simultâneos <span className="text-slate-400">({settings.inference_workers})</span>
+          <input className={inputClass} type="range" min="1" max="8" step="1" value={settings.inference_workers} onChange={event => set('inference_workers', Number(event.target.value))} />
+          <span className="mt-1 block text-xs font-normal text-slate-400">Quantidade máxima de inferências executadas ao mesmo tempo.</span>
+        </label>
         <label className="flex cursor-pointer items-center gap-3 text-sm text-slate-200">
           <input type="checkbox" className="h-4 w-4 accent-cyan-300" checked={settings.orphan} onChange={event => set('orphan', event.target.checked)} />
           Detectar notas sem ataque claro
