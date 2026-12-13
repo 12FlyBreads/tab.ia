@@ -45,40 +45,25 @@ Open a new terminal and verify the installation with `ffmpeg -version`.
 
 ## Run locally
 
-Clone or download the repository and open two terminals in the project root.
+Clone or download the repository, install Node.js 20+, Python 3.11+, and FFmpeg, then open any terminal in the project root.
 
-### 1. Start the interface
+### Set up dependencies
+
+Run the setup command:
+
+```sh
+npm run setup
+```
+
+This command works in PowerShell, Command Prompt, Git Bash, and Unix terminals. It checks your Node.js and Python versions, creates `.venv-guitab` if needed, and installs only missing or incompatible dependencies. Existing environments and up-to-date packages are kept in place.
+
+### Start the app
 
 ```bash
-npm install
 npm run dev
 ```
 
-The interface will be available at [http://localhost:3000](http://localhost:3000).
-
-### 2. Set up and start the Python API
-
-**Windows (PowerShell):**
-
-```powershell
-py -3.11 -m venv .venv-guitab
-.\.venv-guitab\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-python -m uvicorn api:app --app-dir worker --host 127.0.0.1 --port 8000 --reload
-```
-
-**macOS / Linux:**
-
-```bash
-python3.11 -m venv .venv-guitab
-source .venv-guitab/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-python -m uvicorn api:app --app-dir worker --host 127.0.0.1 --port 8000 --reload
-```
-
-Keep both processes running while using the app. Upload an MP3/WAV file or choose a YouTube track on the page. By default, Next.js connects to the API at `http://127.0.0.1:8000`.
+This starts both the Next.js interface and Python API. Press `Ctrl+C` to stop both. The interface will be available at [http://localhost:3000](http://localhost:3000). Upload an MP3/WAV file or choose a YouTube track on the page. By default, Next.js connects to the API at `http://127.0.0.1:8000`.
 
 ### Optional configuration
 
@@ -128,7 +113,7 @@ package.json                 JavaScript scripts and dependencies
 
 ## Development and logs
 
-`npm run dev` starts the Next.js development server. To create a production build of the interface, run `npm run build`; serve it with `npm run start`.
+`npm run dev` starts the Next.js development server and Python API together. To run only the interface, use `npm run dev:web`. To create a production build of the interface, run `npm run build`; serve it with `npm run start`.
 
 The worker writes events and errors to `log/application.txt`. Each startup replaces the previous session's log. The log folder and files are ignored by Git. Intermediate files are stored in `temp/` and removed as jobs finish, are discarded, or expire.
 
